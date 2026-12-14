@@ -1,0 +1,7 @@
+# uni-app's CLI resolves its platform packages from the project root, so keep a flat node_modules.
+nodeLinker: hoisted
+allowBuilds:
+  esbuild: true
+  core-js: false
+  core-js-pure: false
+  vue-demi: false

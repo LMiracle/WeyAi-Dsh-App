@@ -1,0 +1,19 @@
+/* WeyAi palette, shared by every page (uni-app injects this file into each style block). */
+$weyai-primary: #4176e6;
+$weyai-primary-weak: #eaf0fd;
+$weyai-danger: #e5484d;
+$weyai-warning: #c27c0e;
+$weyai-success: #2e9e5b;
+$weyai-bg: #f7f8fa;
+$weyai-card: #ffffff;
+$weyai-text: #1d2129;
+$weyai-text-2: #4e5969;
+$weyai-text-3: #86909c;
+$weyai-border: #e5e6eb;
+$weyai-radius: 12px;
+
+/* Kept for uni-ui components, which read the uni-* names. */
+$uni-color-primary: $weyai-primary;
+$uni-color-error: $weyai-danger;
+$uni-bg-color: $weyai-card;
+$uni-text-color: $weyai-text;
