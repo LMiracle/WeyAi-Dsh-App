@@ -73,8 +73,20 @@ export type ToolPart = {
   input?: string
   /** Short output preview (already shortened by the computer). */
   output?: string
+  /** Files the tool made (pictures, videos, sounds of the WeyAi media tools); read each with `GET /media?path=`. */
+  media?: ToolMedia[]
 }
-export type Part = TextPart | ReasoningPart | ToolPart
+export type ToolMedia = {
+  kind: 'image' | 'video' | 'audio'
+  /** Absolute path on the computer, inside a `weyai-media` directory. */
+  path: string
+}
+/**
+ * A picture of a user message. `ref` names the stored picture for `GET /images?ref=`; it is opaque to the phone.
+ * `width` and `height` keep the room before the picture arrives.
+ */
+export type ImagePart = { kind: 'image'; ref: string; width: number; height: number }
+export type Part = TextPart | ReasoningPart | ToolPart | ImagePart
 
 export type Role = 'user' | 'assistant' | 'system'
 

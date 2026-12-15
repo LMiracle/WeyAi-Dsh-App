@@ -10,7 +10,7 @@ import { currentConnection, removeConnection, updateHost, useConnection, type Co
 import { Realtime, type RealtimeState } from '@/core/realtime'
 import type { ServerEvent, SessionSummary } from '@/core/api/types'
 import { deviceTarget, forgetRelayAccount, relayAccount } from '@/core/relay'
-import { relayEnv } from './relayEnv'
+import { canSignIn, relayEnv } from './relayEnv'
 
 type Listener = (event: ServerEvent) => void
 type ResyncListener = () => void
@@ -117,6 +117,8 @@ export function resume(): boolean {
   if (store.connection !== null) return true
   const saved = currentConnection()
   if (saved === null) return false
+  // The App and the mini program no longer pair on the LAN: an old pairing is not reopened there.
+  if (saved.kind === 'lan' && canSignIn()) return false
   return connect(saved)
 }
 

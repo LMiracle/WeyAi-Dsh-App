@@ -1,61 +1,62 @@
 {
-  "name": "WeyAi",
-  "appid": "",
-  "description": "WeyAi 手机端：在手机上使用电脑上的 WeyAi",
-  "versionName": "0.1.0",
-  "versionCode": "100",
-  "transformPx": false,
-  "app-plus": {
-    "usingComponents": true,
-    "nvueStyleCompiler": "uni-app",
-    "compilerVersion": 3,
-    "splashscreen": {
-      "alwaysShowBeforeRender": true,
-      "waiting": true,
-      "autoclose": true,
-      "delay": 0
-    },
-    "modules": {
-      "Barcode": {}
-    },
-    "distribute": {
-      "android": {
-        "permissions": [
-          "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
-          "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/>",
-          "<uses-permission android:name=\"android.permission.CAMERA\"/>",
-          "<uses-feature android:name=\"android.hardware.camera\"/>",
-          "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
-          "<uses-permission android:name=\"android.permission.VIBRATE\"/>"
-        ]
-      },
-      "ios": {
-        "privacyDescription": {
-          "NSCameraUsageDescription": "扫描电脑上的二维码来连接电脑",
-          "NSLocalNetworkUsageDescription": "连接同一网络里的电脑"
+    "name" : "WeyAi",
+    "appid" : "__UNI__5F92B6D",
+    "description" : "WeyAi 手机端：在手机上使用电脑上的 WeyAi",
+    "versionName" : "0.1.1",
+    "versionCode" : "101",
+    "transformPx" : false,
+    "app-plus" : {
+        "usingComponents" : true,
+        "nvueStyleCompiler" : "uni-app",
+        "compilerVersion" : 3,
+        "splashscreen" : {
+            "alwaysShowBeforeRender" : true,
+            "waiting" : true,
+            "autoclose" : true,
+            "delay" : 0
+        },
+        "modules" : {
+            "Barcode" : {}
+        },
+        "distribute" : {
+            "android" : {
+                "permissions" : [
+                    "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.CAMERA\"/>",
+                    "<uses-feature android:name=\"android.hardware.camera\"/>",
+                    "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
+                    "<uses-permission android:name=\"android.permission.VIBRATE\"/>"
+                ]
+            },
+            "ios" : {
+                "privacyDescription" : {
+                    "NSCameraUsageDescription" : "扫描电脑上的二维码来连接电脑",
+                    "NSLocalNetworkUsageDescription" : "连接同一网络里的电脑"
+                },
+                "dSYMs" : false
+            },
+            "sdkConfigs" : {}
         }
-      },
-      "sdkConfigs": {}
-    }
-  },
-  "mp-weixin": {
-    "appid": "",
-    "setting": {
-      "urlCheck": false,
-      "es6": true,
-      "minified": true
     },
-    "usingComponents": true
-  },
-  "h5": {
-    "title": "WeyAi",
-    "router": {
-      "mode": "hash",
-      "base": "./"
-    }
-  },
-  "uniStatistics": {
-    "enable": false
-  },
-  "vueVersion": "3"
+    "mp-weixin" : {
+        "appid" : "",
+        "setting" : {
+            "urlCheck" : false,
+            "es6" : true,
+            "minified" : true
+        },
+        "usingComponents" : true
+    },
+    "h5" : {
+        "title" : "WeyAi",
+        "router" : {
+            "mode" : "hash",
+            "base" : "./"
+        }
+    },
+    "uniStatistics" : {
+        "enable" : false
+    },
+    "vueVersion" : "3"
 }

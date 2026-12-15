@@ -20,6 +20,9 @@ const code = ref('')
 const busy = ref(false)
 const manual = ref(false)
 const notice = ref('')
+// LAN pairing is for H5 only, which the computer itself serves; the App and the mini program connect through the
+// WeyAi account (a public-access QR code, or the account's computer list).
+const lanPairing = !offerSignIn
 // The H5 build cannot open the camera scanner; a phone browser arrives through the QR link itself.
 let canScan = true
 // #ifdef H5
@@ -61,8 +64,12 @@ function scan(): void {
     scanType: ['qrCode'],
     success: result => {
       const link = parsePairingLink(result.result)
-      if (link !== null) {
+      if (link !== null && lanPairing) {
         void pair(link.baseUrl, link.code)
+        return
+      }
+      if (link !== null) {
+        notice.value = '这是局域网配对的二维码。请在电脑上打开「设置 → 手机访问 → 公网访问」，扫描那里的二维码，或登录同一个 WeyAi 账号后选择电脑。'
         return
       }
       const relayId = offerSignIn ? parseDeviceLink(result.result, relayEnv()) : null
@@ -70,7 +77,7 @@ function scan(): void {
         void openScanned(relayId)
         return
       }
-      notice.value = '这不是 WeyAi 的连接二维码。请扫描电脑上「设置 → 手机访问」里的二维码。'
+      notice.value = lanPairing ? '这不是 WeyAi 的连接二维码。请扫描电脑上「设置 → 手机访问」里的二维码。' : '这不是 WeyAi 的连接二维码。请扫描电脑上「设置 → 手机访问 → 公网访问」里的二维码。'
     },
   })
 }
@@ -251,7 +258,7 @@ function hostOf(connection: Connection): string {
     <view class="hero">
       <image class="logo" src="/static/logo.png" mode="aspectFit" />
       <text class="title">在手机上使用 WeyAi</text>
-      <text class="subtitle">扫描电脑上「设置 → 手机访问」的二维码。{{ offerSignIn ? '在外面：扫「公网访问」的二维码，或登录同一个 WeyAi 账号后选择电脑。' : '' }}</text>
+      <text class="subtitle">{{ lanPairing ? '扫描电脑上「设置 → 手机访问」的二维码。' : '扫描电脑上「设置 → 手机访问 → 公网访问」的二维码，或登录同一个 WeyAi 账号后选择电脑。' }}</text>
     </view>
 
     <view v-if="notice" class="notice">{{ notice }}</view>
@@ -278,7 +285,7 @@ function hostOf(connection: Connection): string {
       </view>
     </view>
 
-    <view v-if="saved.length > 0" class="card">
+    <view v-if="lanPairing && saved.length > 0" class="card">
       <text class="card-title">局域网里配对的电脑</text>
       <view v-for="item in saved" :key="item.id" class="row" @click="open(item)" @longpress="forget(item)">
         <view class="row-main">
@@ -290,9 +297,9 @@ function hostOf(connection: Connection): string {
     </view>
 
     <button v-if="canScan" class="primary" :loading="busy" :disabled="busy" @click="scan">扫码连接电脑</button>
-    <button v-if="!manual" class="secondary" :disabled="busy" @click="manual = true">手动输入地址</button>
+    <button v-if="lanPairing && !manual" class="secondary" :disabled="busy" @click="manual = true">手动输入地址</button>
 
-    <view v-if="manual" class="card">
+    <view v-if="lanPairing && manual" class="card">
       <text class="card-title">手动连接</text>
       <input v-model="address" class="input" placeholder="电脑地址，例如 192.168.0.150:8790" :disabled="busy" />
       <input v-model="code" class="input" placeholder="配对码" :disabled="busy" />

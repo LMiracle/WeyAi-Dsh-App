@@ -152,6 +152,23 @@ export class MobileApi {
     return this.call('DELETE', `/sessions/${enc(sessionId)}/questions/${enc(questionId)}`)
   }
 
+  /**
+   * Where to download a generated file of a tool card (`ToolPart.media`) and the headers it needs. Files are binary,
+   * so the page fetches them with the platform's downloader instead of {@link call}.
+   */
+  mediaRequest(path: string): { url: string; headers: Record<string, string> } {
+    const headers: Record<string, string> = { ...this.extraHeaders }
+    if (this.token !== null && this.token !== '') headers.authorization = `Bearer ${this.token}`
+    return { url: `${this.baseUrl}/weyai/mobile/v1/media${query({ path })}`, headers }
+  }
+
+  /** Where to download a picture of a user message (`ImagePart.ref`), and the headers it needs. */
+  imageRequest(ref: string): { url: string; headers: Record<string, string> } {
+    const headers: Record<string, string> = { ...this.extraHeaders }
+    if (this.token !== null && this.token !== '') headers.authorization = `Bearer ${this.token}`
+    return { url: `${this.baseUrl}/weyai/mobile/v1/images${query({ ref })}`, headers }
+  }
+
   models(): Promise<{ items: ModelInfo[]; current: string | null }> {
     return this.call('GET', '/models')
   }

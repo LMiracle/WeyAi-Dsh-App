@@ -212,3 +212,23 @@ describe('messages with images', () => {
     ])
   })
 })
+
+describe('generated media of tool cards', () => {
+  it('builds the download address with the device token or the relay headers', () => {
+    expect(new MobileApi('http://h:1', 'T').mediaRequest(String.raw`C:\w\weyai-media\a 1.png`)).toEqual({
+      url: 'http://h:1/weyai/mobile/v1/media?path=C%3A%5Cw%5Cweyai-media%5Ca%201.png',
+      headers: { authorization: 'Bearer T' },
+    })
+    expect(new MobileApi('https://abc.remote.example', '', { 'X-WeyAi-Relay-Token': 'R' }).mediaRequest('/w/weyai-media/b.png').headers).toEqual({ 'X-WeyAi-Relay-Token': 'R' })
+  })
+})
+
+describe('pictures of user messages', () => {
+  it('builds the download address with the device token or the relay headers', () => {
+    expect(new MobileApi('http://h:1', 'T').imageRequest('eyJh-_x')).toEqual({
+      url: 'http://h:1/weyai/mobile/v1/images?ref=eyJh-_x',
+      headers: { authorization: 'Bearer T' },
+    })
+    expect(new MobileApi('https://abc.remote.example', '', { 'X-WeyAi-Relay-Token': 'R' }).imageRequest('x').headers).toEqual({ 'X-WeyAi-Relay-Token': 'R' })
+  })
+})

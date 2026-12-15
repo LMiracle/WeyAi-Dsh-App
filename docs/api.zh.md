@@ -51,6 +51,8 @@ http(s)://<主机>[:端口][/前缀]/m/?pair=<配对码>
 | `POST /sessions/:id/questions/:questionId` | `{ answers: QuestionAnswer[] }` | 204 |
 | `DELETE /sessions/:id/questions/:questionId` | — | 204，跳过这个提问 |
 | `GET /models` | — | `{ items: { id, name }[], current }` |
+| `GET /images?ref=` | `ref` 取自用户消息的图片部件 | 图片内容 |
+| `GET /media?path=` | `path` 取自工具卡片的 `media[].path` | 文件内容（图片、MP4、MP3、WAV 或 Ogg），见下面「生成的图片、视频和音频」 |
 
 ### 图片
 
@@ -60,7 +62,15 @@ http(s)://<主机>[:端口][/前缀]/m/?pair=<配对码>
 - 每条消息最多 4 张图片，每张解码后不超过 8 MB。超出数量返回 400 `too_many_images`，超出大小返回 413 `image_too_large`，格式不对返回 400 `bad_request`。
 - 只有图片、没有文字的消息也可以发送。
 - 当前模型不能看图，或者图片超出模型的限制时，电脑返回 400 `attachment_invalid`。
-- 图片会作为图片内容交给 DSH。历史消息里用 `[图片]` 表示，暂不回传图片本身。
+- 图片会作为图片内容交给 DSH。历史消息（和实时消息）里，用户消息的图片是 `{ kind: 'image', ref, width, height }` 部件，用 `GET /images?ref=<ref>` 下载：电脑从 DSH 的附件存储读取并核对后返回，返回头允许长期缓存。读不到时返回 404 `not_found`；图片对应的引用读不出来时（很旧的记录），文字里仍然用 `[图片]` 表示。
+
+### 生成的图片、视频和音频
+
+电脑上的 WeyAi 生成工具（`weyai_generate_image`、`weyai_generate_video`、`weyai_generate_audio`，插件 `@weyai/dsh-media`）把结果存到会话工作目录的 `weyai-media/` 里。工具卡片的 `media` 列出这些文件，手机用 `GET /media?path=<path>` 下载后显示。
+
+- 和其他接口一样要带设备令牌（经中转时带中转请求头）。`<image src>` 不能带请求头，所以手机先用下载接口把文件存到本地再显示。
+- 只提供直接放在名为 `weyai-media` 的目录里、扩展名为 `.png`、`.jpg`、`.jpeg`、`.webp`、`.gif`、`.mp4`、`.mp3`、`.wav`、`.ogg` 的文件。其他路径、文件不存在，都返回 404 `not_found`。
+- 工具调用失败时没有 `media`。
 
 ### 主要类型
 
@@ -73,7 +83,7 @@ http(s)://<主机>[:端口][/前缀]/m/?pair=<配对码>
 - **`Part`**，消息由多个 part 组成，有三种：
   - `{ kind: 'text', text }`：正文，Markdown 格式。
   - `{ kind: 'reasoning', text }`：思考过程。
-  - `{ kind: 'tool', callId, name, title, status, input?, output? }`：工具调用。`status` 取 `running`、`done`、`error` 或 `cancelled`；`input` 和 `output` 是电脑截短后的预览，最多约 2000 字。
+  - `{ kind: 'tool', callId, name, title, status, input?, output?, media? }`：工具调用。`status` 取 `running`、`done`、`error` 或 `cancelled`；`input` 和 `output` 是电脑截短后的预览，最多约 2000 字；`media` 是工具生成的文件 `{ kind: 'image' | 'video' | 'audio', path }[]`。
 - **`Approval`**：`{ id, sessionId, title, detail?, tool?, options }`。目前 `options` 固定为「允许」（`allow`）和「拒绝」（`deny`）两项。
 - **`Question`**：`{ id, sessionId, items }`。
   - 每个 item 是 `{ id, text, options, multiple, allowText }`。

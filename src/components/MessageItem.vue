@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { markdownToHtml } from '@/core/markdown'
-import type { Message, ToolPart } from '@/core/api/types'
+import type { ImagePart, Message, ToolPart } from '@/core/api/types'
+import ToolMediaView from './ToolMediaView.vue'
+import MessageImage from './MessageImage.vue'
 
 const props = defineProps<{ message: Message }>()
 
@@ -11,6 +13,7 @@ const toggle = (index: number): void => {
 }
 
 const isUser = computed(() => props.message.role === 'user')
+const images = computed(() => props.message.parts.filter((part): part is ImagePart => part.kind === 'image'))
 const userText = computed(() => props.message.parts.map(part => part.kind === 'text' ? part.text : '').join('\n').trim())
 
 const STATUS: Record<ToolPart['status'], string> = { running: '运行中', done: '完成', error: '失败', cancelled: '已取消' }
@@ -18,7 +21,10 @@ const STATUS: Record<ToolPart['status'], string> = { running: '运行中', done:
 
 <template>
   <view v-if="isUser" class="user">
-    <text class="user-bubble" selectable user-select>{{ userText }}</text>
+    <view v-if="images.length" class="user-images">
+      <MessageImage v-for="image in images" :key="image.ref" :image="image" :all="images" />
+    </view>
+    <text v-if="userText" class="user-bubble" selectable user-select>{{ userText }}</text>
   </view>
   <view v-else-if="message.role === 'system'" class="system">
     <text>{{ userText }}</text>
@@ -40,6 +46,7 @@ const STATUS: Record<ToolPart['status'], string> = { running: '运行中', done:
           <text v-if="part.input" class="tool-code" selectable user-select>{{ part.input }}</text>
           <text v-if="part.output" class="tool-code" selectable user-select>{{ part.output }}</text>
         </view>
+        <ToolMediaView v-for="item in part.media ?? []" :key="item.path" :media="item" />
       </view>
     </block>
     <view v-if="message.error" class="error">{{ message.error }}</view>
@@ -47,7 +54,8 @@ const STATUS: Record<ToolPart['status'], string> = { running: '运行中', done:
 </template>
 
 <style lang="scss" scoped>
-.user { display: flex; justify-content: flex-end; margin: 10px 0; }
+.user { display: flex; flex-direction: column; align-items: flex-end; margin: 10px 0; }
+.user-images { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 82%; margin-bottom: 6px; }
 .user-bubble { max-width: 82%; padding: 10px 12px; border-radius: 14px 14px 4px 14px; background: $weyai-primary; color: #fff; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 .system { margin: 8px 0; text-align: center; font-size: 12px; color: $weyai-text-3; }
 .assistant { margin: 10px 0; font-size: 15px; color: $weyai-text; }
