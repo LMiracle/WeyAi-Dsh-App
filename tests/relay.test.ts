@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { base64url, sha256, utf8 } from '../src/core/sha256'
 import {
-  beginSignIn, callbackParams, completeSignIn, deviceTarget, listComputers, relayAccount, relayIdOfHost, type RelayEnv,
+  beginSignIn, callbackParams, completeSignIn, deviceTarget, listComputers, parseDeviceLink, relayAccount, relayIdOfHost,
+  rememberScannedComputer, takeScannedComputer, type RelayEnv,
 } from '../src/core/relay'
 import { ApiError, MobileApi } from '../src/core/api/client'
 import { addRelayConnection, currentConnection } from '../src/core/connections'
@@ -56,6 +57,32 @@ describe('relay sign-in', () => {
     expect(await completeSignIn(mp, { error: 'access_denied', app_state: again })).toMatchObject({ ok: false, reason: 'cancelled' })
     // Mini-program page options arrive URL-encoded.
     expect(callbackParams({ code: 'a%2Bb', app_state: 's', n: 3 })).toEqual({ code: 'a+b', app_state: 's' })
+  })
+})
+
+describe('public-access QR code', () => {
+  it('reads the relay id from the computer address and nothing else', () => {
+    expect(parseDeviceLink('https://abcdefgh23.remote.test', app)).toBe('abcdefgh23')
+    expect(parseDeviceLink(' https://ABCDEFGH23.Remote.Test/m/?x=1#y ', app)).toBe('abcdefgh23')
+    expect(parseDeviceLink('https://abcdefgh23.remote.test:8443/', app)).toBe('abcdefgh23')
+    // Another scheme, domain, relay id shape, a userinfo trick, or a LAN pairing link is not one.
+    for (const raw of ['http://abcdefgh23.remote.test', 'https://abcdefgh23.remote.test.evil.example', 'https://abcdefgh23.evil.example',
+      'https://my.remote.test', 'https://abcdefgh1.remote.test', 'https://user@abcdefgh23.remote.test', 'https://x.abcdefgh23.remote.test',
+      'http://192.168.0.2:8790/m/?pair=abcdef123', 'abcdefgh23.remote.test', '']) {
+      expect(parseDeviceLink(raw, app)).toBeNull()
+    }
+    expect(parseDeviceLink('http://abcdefgh23.remote.test', { domain: 'remote.test', scheme: 'http' })).toBe('abcdefgh23')
+  })
+  it('remembers the scanned computer across a sign-in, once and not for long', () => {
+    expect(takeScannedComputer()).toBeNull()
+    rememberScannedComputer('abcdefgh23')
+    expect(takeScannedComputer()).toBe('abcdefgh23')
+    expect(takeScannedComputer()).toBeNull()
+    rememberScannedComputer('abcdefgh23')
+    fake.clock += 16 * 60_000
+    expect(takeScannedComputer()).toBeNull()
+    fake.store.set('weyai.relay.scanned', JSON.stringify({ relayId: '../evil', createdAt: fake.clock }))
+    expect(takeScannedComputer()).toBeNull()
   })
 })
 

@@ -47,6 +47,38 @@ export function relayIdOfHost(hostname: string, domain: string): string | null {
   return RELAY_ID.test(label) ? label : null
 }
 
+/**
+ * The relay id in a computer's public-access QR code (「设置 → 手机访问 → 公网访问」): the computer's public address
+ * `http(s)://<relay_id>.<domain>[:port][/…]`. As in WeyAi 2.x it carries no secret: the phone must be signed in to the
+ * same WeyAi account as the computer, and any path or query is ignored. `null` when it is not one for `env`.
+ */
+export function parseDeviceLink(raw: string, env: Pick<RelayEnv, 'domain' | 'scheme'>): string | null {
+  const match = /^(https?):\/\/([^/?#\s@]+)(?:[/?#]\S*)?$/i.exec(raw.trim())
+  if (match === null || match[1].toLowerCase() !== env.scheme) return null
+  return relayIdOfHost(match[2].toLowerCase().replace(/:\d+$/, ''), env.domain.toLowerCase())
+}
+
+const SCANNED_KEY = 'weyai.relay.scanned'
+
+/** Remember the computer a scan asked for while the phone signs in first; connected when the sign-in returns. */
+export function rememberScannedComputer(relayId: string): void {
+  platform().storage.set(SCANNED_KEY, JSON.stringify({ relayId, createdAt: platform().now() }))
+}
+
+/** The computer a scan asked for before signing in, once (same lifetime as a pending sign-in); `null` when none. */
+export function takeScannedComputer(): string | null {
+  const raw = platform().storage.get(SCANNED_KEY)
+  platform().storage.remove(SCANNED_KEY)
+  if (raw === null) return null
+  try {
+    const value = JSON.parse(raw) as { relayId?: unknown; createdAt?: unknown }
+    if (typeof value.relayId !== 'string' || !RELAY_ID.test(value.relayId) || typeof value.createdAt !== 'number') return null
+    return platform().now() - value.createdAt > PENDING_TTL_MS ? null : value.relayId
+  } catch {
+    return null
+  }
+}
+
 // ── sign-in ──
 
 export interface PendingSignIn { verifier: string; state: string; createdAt: number }

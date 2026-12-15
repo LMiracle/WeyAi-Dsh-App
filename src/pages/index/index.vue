@@ -4,7 +4,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { MobileApi } from '@/core/api/client'
 import { addConnection, addRelayConnection, listConnections, removeConnection, type Connection } from '@/core/connections'
 import { normalizeBaseUrl, parsePairingLink } from '@/core/pairing'
-import { listComputers, relayAccount, relayIdOfHost, signOutRelay, type RelayComputer } from '@/core/relay'
+import { listComputers, parseDeviceLink, relayAccount, relayIdOfHost, rememberScannedComputer, signOutRelay, takeScannedComputer, type RelayComputer } from '@/core/relay'
 import { connect, resume } from '@/app/store'
 import { canSignIn, relayEnv } from '@/app/relayEnv'
 import { errorText, relativeTime } from '@/app/format'
@@ -61,11 +61,16 @@ function scan(): void {
     scanType: ['qrCode'],
     success: result => {
       const link = parsePairingLink(result.result)
-      if (link === null) {
-        notice.value = '这不是 WeyAi 的连接二维码。请扫描电脑上「设置 → 手机访问」里的二维码。'
+      if (link !== null) {
+        void pair(link.baseUrl, link.code)
         return
       }
-      void pair(link.baseUrl, link.code)
+      const relayId = offerSignIn ? parseDeviceLink(result.result, relayEnv()) : null
+      if (relayId !== null) {
+        void openScanned(relayId)
+        return
+      }
+      notice.value = '这不是 WeyAi 的连接二维码。请扫描电脑上「设置 → 手机访问」里的二维码。'
     },
   })
 }
@@ -74,6 +79,11 @@ function submitManual(): void {
   const link = parsePairingLink(address.value)
   if (link !== null) {
     void pair(link.baseUrl, link.code)
+    return
+  }
+  const relayId = offerSignIn ? parseDeviceLink(address.value, relayEnv()) : null
+  if (relayId !== null) {
+    void openScanned(relayId)
     return
   }
   const baseUrl = normalizeBaseUrl(address.value)
@@ -153,6 +163,31 @@ function openComputer(computer: RelayComputer): void {
   open(addRelayConnection(computer.relayId, computer.name))
 }
 
+/**
+ * The computer of a public-access QR code (its public address, no secret, as in WeyAi 2.x): a phone that is not signed
+ * in signs in to its WeyAi account first and connects when it returns; the relay only lets the computer's own account in.
+ */
+async function openScanned(relayId: string): Promise<void> {
+  if (relayAccount() === null) {
+    rememberScannedComputer(relayId)
+    signIn()
+    return
+  }
+  await loadComputers()
+  if (!signedIn.value) {
+    // The account expired while listing: sign in again, then connect.
+    rememberScannedComputer(relayId)
+    signIn()
+    return
+  }
+  const computer = computers.value.find(item => item.relayId === relayId)
+  if (computer === undefined) {
+    notice.value = `扫到的电脑不在当前 WeyAi 账号${accountName.value ? `（${accountName.value}）` : ''}下。请确认电脑上登录的是同一个账号，或在这里退出后换成电脑上的账号。`
+    return
+  }
+  openComputer(computer)
+}
+
 function forget(connection: Connection): void {
   uni.showModal({
     title: '移除这台电脑？',
@@ -171,7 +206,16 @@ onLoad(query => {
     return
   }
   if (query?.reason === 'signed-out') notice.value = 'WeyAi 账号登录已过期，请重新登录。'
-  if (query?.reason === 'sign-in-failed') notice.value = '登录没有完成，请重试。'
+  if (query?.reason === 'sign-in-failed') {
+    notice.value = '登录没有完成，请重试。'
+    takeScannedComputer()
+  }
+  if (query?.reason === 'signed-in') {
+    // Signed in because a public-access QR code asked for a computer: connect to it now.
+    const scanned = takeScannedComputer()
+    if (scanned !== null) void openScanned(scanned)
+    return
+  }
   if (query?.reason !== undefined) return
   // #ifdef H5
   // The computer itself serves this page, so its origin is the computer. Through the relay the browser is already
@@ -207,7 +251,7 @@ function hostOf(connection: Connection): string {
     <view class="hero">
       <image class="logo" src="/static/logo.png" mode="aspectFit" />
       <text class="title">在手机上使用 WeyAi</text>
-      <text class="subtitle">在同一网络里：扫描电脑上「设置 → 手机访问」的二维码。{{ offerSignIn ? '在外面：登录同一个 WeyAi 账号。' : '' }}</text>
+      <text class="subtitle">扫描电脑上「设置 → 手机访问」的二维码。{{ offerSignIn ? '在外面：扫「公网访问」的二维码，或登录同一个 WeyAi 账号后选择电脑。' : '' }}</text>
     </view>
 
     <view v-if="notice" class="notice">{{ notice }}</view>
